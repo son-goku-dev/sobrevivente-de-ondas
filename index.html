@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<title>Sobrevivente de Ondas</title>
+		<style>
+html, body, #canvas {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+body {
+	color: white;
+	background-color: black;
+	overflow: hidden;
+	touch-action: none;
+}
+
+#canvas {
+	display: block;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+#status, #status-splash, #status-progress {
+	position: absolute;
+	left: 0;
+	right: 0;
+}
+
+#status, #status-splash {
+	top: 0;
+	bottom: 0;
+}
+
+#status {
+	background-color: #408cf2;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	visibility: hidden;
+}
+
+#status-splash {
+	max-height: 100%;
+	max-width: 100%;
+	margin: auto;
+}
+
+#status-splash.show-image--false {
+	display: none;
+}
+
+#status-splash.fullsize--true {
+	height: 100%;
+	width: 100%;
+	object-fit: contain;
+}
+
+#status-splash.use-filter--false {
+	image-rendering: pixelated;
+}
+
+#status-progress, #status-notice {
+	display: none;
+}
+
+#status-progress {
+	bottom: 10%;
+	width: 50%;
+	margin: 0 auto;
+}
+
+#status-notice {
+	background-color: #5b3943;
+	border-radius: 0.5rem;
+	border: 1px solid #9b3943;
+	color: #e0e0e0;
+	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
+	line-height: 1.3;
+	margin: 0 2rem;
+	overflow: hidden;
+	padding: 1rem;
+	text-align: center;
+	z-index: 1;
+}
+		</style>
+		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+	
+<style>
+#nuvem-loading{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;
+align-items:center;justify-content:center;gap:10px;overflow:hidden;
+background:linear-gradient(180deg,#408cf2 0%,#a6d9ff 100%);
+font-family:'Segoe UI',system-ui,-apple-system,sans-serif;transition:opacity .45s ease}
+#nuvem-loading.saindo{opacity:0;pointer-events:none}
+#nuvem-loading img{width:min(62vw,340px);height:auto;animation:nuvem-flutua 2.2s ease-in-out infinite;
+filter:drop-shadow(0 14px 22px rgba(20,60,120,.28))}
+@keyframes nuvem-flutua{0%,100%{transform:translateY(0)}50%{transform:translateY(-16px)}}
+#nuvem-loading .nome{color:#fff;font-weight:900;letter-spacing:.14em;text-align:center;
+font-size:clamp(22px,6vw,38px);text-shadow:0 3px 0 rgba(26,64,128,.45);line-height:1.15}
+#nuvem-loading .nome span{display:block;color:#ffd966;font-size:.55em;letter-spacing:.5em;margin-top:4px}
+#nuvem-loading .barra{width:min(64vw,320px);height:14px;border-radius:99px;margin-top:16px;
+background:rgba(255,255,255,.35);overflow:hidden;box-shadow:inset 0 2px 4px rgba(20,60,120,.25)}
+#nuvem-loading .barra i{display:block;height:100%;width:8%;border-radius:99px;
+background:linear-gradient(90deg,#ffd966,#ff9f43);transition:width .25s ease}
+#nuvem-loading .status{color:rgba(255,255,255,.92);font-weight:700;font-size:15px;letter-spacing:.06em}
+</style>
+</head>
+	<body>
+<div id="nuvem-loading" aria-label="Carregando">
+  <img src="nuvem.png" alt="Nuvem Voadora Studios">
+  <div class="nome">NUVEM VOADORA<span>STUDIOS</span></div>
+  <div class="barra"><i id="nuvem-barra"></i></div>
+  <div class="status" id="nuvem-status">Carregando...</div>
+</div>
+
+		<canvas id="canvas">
+			Your browser does not support the canvas tag.
+		</canvas>
+
+		<noscript>
+			Your browser does not support JavaScript.
+		</noscript>
+
+		<div id="status">
+			<img id="status-splash" class="show-image--true fullsize--true use-filter--true" src="index.png" alt="">
+			<progress id="status-progress"></progress>
+			<div id="status-notice"></div>
+		</div>
+
+		
+<script>
+// GitHub Pages: serve o wasm gzipado e descompacta no navegador.
+(function(){const f=window.fetch;window.fetch=async function(u,o){const url=typeof u==='string'?u:(u&&u.url)||'';if(url.endsWith('.wasm')){const r=await f(url+'.gz',o);if(r.ok&&window.DecompressionStream){const ds=new DecompressionStream('gzip');return new Response(r.body.pipeThrough(ds),{headers:{'Content-Type':'application/wasm'}});}return r;}return f(u,o);};})();
+</script>
+<script src="index.js"></script>
+		<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":185292,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_THREADS_ENABLED = false;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const statusOverlay = document.getElementById('status');
+	const statusProgress = document.getElementById('status-progress');
+	const statusNotice = document.getElementById('status-notice');
+
+	let initializing = true;
+	let statusMode = '';
+
+	function setStatusMode(mode) {
+		if (statusMode === mode || !initializing) {
+			return;
+		}
+		if (mode === 'hidden') {
+			statusOverlay.remove();
+			initializing = false;
+			return;
+		}
+		statusOverlay.style.visibility = 'visible';
+		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
+		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
+		statusMode = mode;
+	}
+
+	function setStatusNotice(text) {
+		while (statusNotice.lastChild) {
+			statusNotice.removeChild(statusNotice.lastChild);
+		}
+		const lines = text.split('\n');
+		lines.forEach((line) => {
+			statusNotice.appendChild(document.createTextNode(line));
+			statusNotice.appendChild(document.createElement('br'));
+		});
+	}
+
+	function displayFailureNotice(err) {
+		console.error(err);
+		if (err instanceof Error) {
+			setStatusNotice(err.message);
+		} else if (typeof err === 'string') {
+			setStatusNotice(err);
+		} else {
+			setStatusNotice('An unknown error occurred.');
+		}
+		setStatusMode('notice');
+		initializing = false;
+	}
+
+	const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+
+	if (missing.length !== 0) {
+		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
+			let serviceWorkerRegistrationPromise;
+			try {
+				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
+			} catch (err) {
+				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
+			}
+			// There's a chance that installing the service worker would fix the issue
+			Promise.race([
+				serviceWorkerRegistrationPromise.then((registration) => {
+					if (registration != null) {
+						return Promise.reject(new Error('Service worker already exists.'));
+					}
+					return registration;
+				}).then(() => engine.installServiceWorker()),
+				// For some reason, `getRegistration()` can stall
+				new Promise((resolve) => {
+					setTimeout(() => resolve(), 2000);
+				}),
+			]).then(() => {
+				// Reload if there was no error.
+				window.location.reload();
+			}).catch((err) => {
+				console.error('Error while registering service worker:', err);
+			});
+		} else {
+			// Display the message as usual
+			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
+			displayFailureNotice(missingMsg + missing.join('\n'));
+		}
+	} else {
+		setStatusMode('progress');
+		engine.startGame({
+			'onProgress': function (current, total) {
+				if (current > 0 && total > 0) {
+					statusProgress.value = current;
+					statusProgress.max = total;
+				} else {
+					statusProgress.removeAttribute('value');
+					statusProgress.removeAttribute('max');
+				}
+			},
+		}).then(() => {
+			setStatusMode('hidden');
+		}, displayFailureNotice);
+	}
+}());
+		</script>
+	
+<script>
+(function(){
+  var overlay=document.getElementById('nuvem-loading');
+  var barra=document.getElementById('nuvem-barra');
+  var status=document.getElementById('nuvem-status');
+  var visto=false;
+  function sair(){
+    if(!overlay||overlay.classList.contains('saindo'))return;
+    barra.style.width='100%';
+    overlay.classList.add('saindo');
+    setTimeout(function(){overlay.remove();},520);
+  }
+  var timer=setInterval(function(){
+    var prog=document.getElementById('status-progress');
+    var st=document.getElementById('status');
+    var notice=document.getElementById('status-notice');
+    if(prog&&prog.max>0){
+      var pct=Math.min(100,Math.round(prog.value/prog.max*100));
+      barra.style.width=Math.max(8,pct)+'%';
+      status.textContent='Carregando... '+pct+'%';
+      if(pct>0)visto=true;
+    }
+    if(notice&&getComputedStyle(notice).display!=='none'&&notice.textContent.trim()){
+      clearInterval(timer);sair();return; // revela o erro do Godot
+    }
+    if(st){
+      var cs=getComputedStyle(st);
+      if(cs.visibility!=='hidden'&&cs.display!=='none')visto=true;
+      if(visto&&(cs.visibility==='hidden'||cs.display==='none')){
+        clearInterval(timer);sair();
+      }
+    }
+  },180);
+  setTimeout(function(){clearInterval(timer);sair();},90000);
+})();
+</script>
+</body>
+</html>
+
