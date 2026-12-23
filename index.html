@@ -94,31 +94,129 @@ body {
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
 
 	
-<style>
-#nuvem-loading{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;
-align-items:center;justify-content:center;gap:10px;overflow:hidden;
+<style id="nv-loading-style">
+#nv-loading{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;
+align-items:center;justify-content:center;gap:18px;
 background:linear-gradient(180deg,#408cf2 0%,#a6d9ff 100%);
-font-family:'Segoe UI',system-ui,-apple-system,sans-serif;transition:opacity .45s ease}
-#nuvem-loading.saindo{opacity:0;pointer-events:none}
-#nuvem-loading img{width:min(62vw,340px);height:auto;animation:nuvem-flutua 2.2s ease-in-out infinite;
-filter:drop-shadow(0 14px 22px rgba(20,60,120,.28))}
-@keyframes nuvem-flutua{0%,100%{transform:translateY(0)}50%{transform:translateY(-16px)}}
-#nuvem-loading .nome{color:#fff;font-weight:900;letter-spacing:.14em;text-align:center;
-font-size:clamp(22px,6vw,38px);text-shadow:0 3px 0 rgba(26,64,128,.45);line-height:1.15}
-#nuvem-loading .nome span{display:block;color:#ffd966;font-size:.55em;letter-spacing:.5em;margin-top:4px}
-#nuvem-loading .barra{width:min(64vw,320px);height:14px;border-radius:99px;margin-top:16px;
-background:rgba(255,255,255,.35);overflow:hidden;box-shadow:inset 0 2px 4px rgba(20,60,120,.25)}
-#nuvem-loading .barra i{display:block;height:100%;width:8%;border-radius:99px;
-background:linear-gradient(90deg,#ffd966,#ff9f43);transition:width .25s ease}
-#nuvem-loading .status{color:rgba(255,255,255,.92);font-weight:700;font-size:15px;letter-spacing:.06em}
+font-family:'Arial Rounded MT Bold',Arial,sans-serif;color:#fff;
+transition:opacity .45s ease;text-align:center;padding:24px;box-sizing:border-box}
+#nv-loading.nv-done{opacity:0;pointer-events:none}
+#nv-loading .nv-cloud{animation:nv-float 1.6s ease-in-out infinite}
+@keyframes nv-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+#nv-loading .nv-name{font-size:clamp(26px,7vw,44px);font-weight:900;letter-spacing:1px;
+text-shadow:0 3px 0 rgba(26,64,128,.45);line-height:1.1}
+#nv-loading .nv-sub{font-size:clamp(15px,4vw,22px);font-weight:900;letter-spacing:8px;
+color:#ffd966;text-shadow:0 2px 0 rgba(26,64,128,.45)}
+#nv-loading .nv-bar{width:min(320px,72vw);height:14px;border-radius:999px;
+background:rgba(255,255,255,.35);overflow:hidden}
+#nv-loading .nv-fill{height:100%;width:8%;border-radius:999px;background:#fff;
+transition:width .2s ease}
+#nv-loading .nv-text{font-size:15px;font-weight:700;opacity:.95}
 </style>
+
+<style id="nv-gtm-style">
+#nv-consentimento{position:fixed;left:12px;right:12px;bottom:12px;z-index:9000;
+max-width:520px;margin:0 auto;background:#fff;color:#12314a;border-radius:18px;
+box-shadow:0 10px 30px rgba(18,49,74,.35);padding:12px 14px;
+font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+display:flex;flex-direction:column;gap:10px;box-sizing:border-box}
+#nv-consentimento p{margin:0;font-size:14px;font-weight:600;line-height:1.4}
+#nv-consentimento .nv-acoes{display:flex;gap:10px}
+#nv-consentimento button{flex:1;min-height:48px;border:0;border-radius:999px;
+font:inherit;font-weight:800;cursor:pointer;padding:10px 16px}
+#nv-consentimento .nv-aceitar{background:#ff8a1e;color:#fff;box-shadow:0 4px 0 #e56f00}
+#nv-consentimento .nv-recusar{background:#eaf6fe;color:#12314a;box-shadow:0 4px 0 rgba(18,49,74,.35)}
+</style>
+
+<script id="nv-gtm">
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('consent', 'default', {
+  'ad_storage': 'denied',
+  'ad_user_data': 'denied',
+  'ad_personalization': 'denied',
+  'analytics_storage': 'denied'
+});
+window.nuvemEvento = function (nome, dados) {
+  var evento = {event: nome};
+  if (typeof dados === 'string') {
+    try { dados = JSON.parse(dados); } catch (e) { dados = null; }
+  }
+  if (dados) { for (var k in dados) { evento[k] = dados[k]; } }
+  window.dataLayer.push(evento);
+};
+(function () {
+  var CHAVE = 'nv-consentimento-analytics';
+  var carregado = false;
+  var partes = window.location.pathname.split('/').filter(function (p) { return p; });
+  window.dataLayer.push({jogo_slug: partes.length ? partes[partes.length - 1] : ''});
+  function escolha() {
+    try { return window.localStorage.getItem(CHAVE); } catch (e) { return null; }
+  }
+  function carregarGTM() {
+    if (carregado) return;
+    carregado = true;
+    window.dataLayer.push({'gtm.start': new Date().getTime(), event: 'gtm.js'});
+    var s = document.createElement('script');
+    s.async = true;
+    s.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-NF4V6H4D';
+    document.head.appendChild(s);
+  }
+  function fecharBanner() {
+    var b = document.getElementById('nv-consentimento');
+    if (b) b.remove();
+  }
+  function decidir(aceito) {
+    try { window.localStorage.setItem(CHAVE, aceito ? 'aceito' : 'recusado'); } catch (e) {}
+    gtag('consent', 'update', {'analytics_storage': aceito ? 'granted' : 'denied'});
+    if (aceito) carregarGTM();
+    fecharBanner();
+  }
+  function mostrarBanner() {
+    if (document.getElementById('nv-consentimento') || !document.body) return;
+    var banner = document.createElement('div');
+    banner.id = 'nv-consentimento';
+    banner.setAttribute('role', 'region');
+    banner.setAttribute('aria-label', 'Consentimento de cookies de medição');
+    banner.innerHTML =
+      '<p>Cookies de medição para saber como o pessoal joga e melhorar os jogos. ' +
+      'Nada de anúncio.</p>' +
+      '<div class="nv-acoes">' +
+      '<button type="button" class="nv-aceitar">Aceitar</button>' +
+      '<button type="button" class="nv-recusar">Agora não</button>' +
+      '</div>';
+    document.body.appendChild(banner);
+    banner.querySelector('.nv-aceitar')
+      .addEventListener('click', function () { decidir(true); });
+    banner.querySelector('.nv-recusar')
+      .addEventListener('click', function () { decidir(false); });
+  }
+  window.nuvemReverConsentimento = mostrarBanner;
+  if (escolha() === 'aceito') {
+    gtag('consent', 'update', {'analytics_storage': 'granted'});
+    carregarGTM();
+  }
+  document.addEventListener('DOMContentLoaded', function () {
+    if (!escolha()) mostrarBanner();
+  });
+})();
+</script>
 </head>
-	<body>
-<div id="nuvem-loading" aria-label="Carregando">
-  <img src="nuvem.png" alt="Nuvem Voadora Studios">
-  <div class="nome">NUVEM VOADORA<span>STUDIOS</span></div>
-  <div class="barra"><i id="nuvem-barra"></i></div>
-  <div class="status" id="nuvem-status">Carregando...</div>
+	<body><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-NF4V6H4D" height="0" width="0" style="display:none;visibility:hidden" title="Google Tag Manager"></iframe></noscript>
+
+<div id="nv-loading" role="status" aria-label="Carregando">
+<svg class="nv-cloud" width="220" height="150" viewBox="0 0 220 150" aria-hidden="true">
+<circle cx="110" cy="92" r="46" fill="#d9ebff"/>
+<circle cx="58" cy="98" r="32" fill="#fff"/><circle cx="162" cy="98" r="35" fill="#fff"/>
+<circle cx="88" cy="66" r="39" fill="#fff"/><circle cx="134" cy="62" r="43" fill="#fff"/>
+<circle cx="110" cy="86" r="42" fill="#fff"/>
+<circle cx="96" cy="82" r="4.5" fill="#263359"/><circle cx="124" cy="82" r="4.5" fill="#263359"/>
+<path d="M100 92 Q110 101 120 92" stroke="#263359" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+<circle cx="82" cy="92" r="6.5" fill="#ffa6b3" opacity=".7"/><circle cx="138" cy="92" r="6.5" fill="#ffa6b3" opacity=".7"/>
+</svg>
+<div><div class="nv-name">NUVEM VOADORA</div><div class="nv-sub">STUDIOS</div></div>
+<div class="nv-bar"><div class="nv-fill" id="nv-fill"></div></div>
+<div class="nv-text">Carregando...</div>
 </div>
 
 		<canvas id="canvas">
@@ -137,8 +235,51 @@ background:linear-gradient(90deg,#ffd966,#ff9f43);transition:width .25s ease}
 
 		
 <script>
-// GitHub Pages: serve o wasm gzipado e descompacta no navegador.
-(function(){const f=window.fetch;window.fetch=async function(u,o){const url=typeof u==='string'?u:(u&&u.url)||'';if(url.endsWith('.wasm')){const r=await f(url+'.gz',o);if(r.ok&&window.DecompressionStream){const ds=new DecompressionStream('gzip');return new Response(r.body.pipeThrough(ds),{headers:{'Content-Type':'application/wasm'}});}return r;}return f(u,o);};})();
+// Nuvem Voadora Studios: overlay de carregamento + wasm gzipado.
+(function(){
+  function setProgress(p){
+    var fill=document.getElementById('nv-fill');
+    if(fill){fill.style.width=Math.max(8,Math.min(100,p))+'%';}
+  }
+  function hideOverlay(){
+    var el=document.getElementById('nv-loading');
+    if(!el){return;}
+    setProgress(100);
+    el.classList.add('nv-done');
+    setTimeout(function(){el.remove();},500);
+  }
+  // Some quando o motor assume: o overlay padrao do Godot (#status)
+  // e removido ao iniciar; se houver erro, ele mostra o aviso.
+  var watcher=setInterval(function(){
+    var status=document.getElementById('status');
+    var notice=document.getElementById('status-notice');
+    if(!status || (notice && notice.textContent.trim()!=='')){
+      clearInterval(watcher);
+      hideOverlay();
+    }
+  },120);
+  var originalFetch=window.fetch;
+  window.fetch=async function(u,o){
+    var url=typeof u==='string'?u:(u&&u.url)||'';
+    if(url.endsWith('.wasm')){
+      var r=await originalFetch(url+'.gz',o);
+      if(r.ok && window.DecompressionStream && r.body){
+        var total=parseInt(r.headers.get('Content-Length')||'0',10);
+        var loaded=0;
+        var counter=new TransformStream({transform:function(chunk,controller){
+          loaded+=chunk.byteLength;
+          if(total>0){setProgress(8+(loaded/total)*87);}
+          controller.enqueue(chunk);
+        }});
+        var stream=r.body.pipeThrough(counter)
+                        .pipeThrough(new DecompressionStream('gzip'));
+        return new Response(stream,{headers:{'Content-Type':'application/wasm'}});
+      }
+      return r;
+    }
+    return originalFetch(u,o);
+  };
+})();
 </script>
 <script src="index.js"></script>
 		<script>
@@ -246,43 +387,6 @@ const engine = new Engine(GODOT_CONFIG);
 	}
 }());
 		</script>
-	
-<script>
-(function(){
-  var overlay=document.getElementById('nuvem-loading');
-  var barra=document.getElementById('nuvem-barra');
-  var status=document.getElementById('nuvem-status');
-  var visto=false;
-  function sair(){
-    if(!overlay||overlay.classList.contains('saindo'))return;
-    barra.style.width='100%';
-    overlay.classList.add('saindo');
-    setTimeout(function(){overlay.remove();},520);
-  }
-  var timer=setInterval(function(){
-    var prog=document.getElementById('status-progress');
-    var st=document.getElementById('status');
-    var notice=document.getElementById('status-notice');
-    if(prog&&prog.max>0){
-      var pct=Math.min(100,Math.round(prog.value/prog.max*100));
-      barra.style.width=Math.max(8,pct)+'%';
-      status.textContent='Carregando... '+pct+'%';
-      if(pct>0)visto=true;
-    }
-    if(notice&&getComputedStyle(notice).display!=='none'&&notice.textContent.trim()){
-      clearInterval(timer);sair();return; // revela o erro do Godot
-    }
-    if(st){
-      var cs=getComputedStyle(st);
-      if(cs.visibility!=='hidden'&&cs.display!=='none')visto=true;
-      if(visto&&(cs.visibility==='hidden'||cs.display==='none')){
-        clearInterval(timer);sair();
-      }
-    }
-  },180);
-  setTimeout(function(){clearInterval(timer);sair();},90000);
-})();
-</script>
-</body>
+	</body>
 </html>
 
